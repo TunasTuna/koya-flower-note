@@ -1,5 +1,13 @@
 (() => {
+  const INTRO_LABEL = "Tap to open :)";
   const slot = document.querySelector(".player-slot");
+  const main = document.querySelector("main");
+  const intro = document.querySelector(".intro-gate");
+  const introStatus = intro.querySelector(".intro-status");
+  intro.querySelector(".intro-text").textContent = INTRO_LABEL;
+  intro.setAttribute("aria-label", INTRO_LABEL);
+  const ios = /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const select = (selector) => slot.querySelector(selector);
   const toggle = select(".player-toggle");
   const plays = [...slot.querySelectorAll(".play")];
@@ -21,6 +29,9 @@
   let audio;
   let playRequest = 0;
   let dragging = false;
+  let unlocking = false;
+  let firstPlayback = true;
+  let fadeFrame = 0;
 
   function format(seconds) {
     const whole = Math.floor(Number.isFinite(seconds) ? seconds : 0);
@@ -77,7 +88,7 @@
     navigator.mediaSession.metadata = new MediaMetadata({
       title: track.title,
       artist: track.artist,
-      artwork: [{ src: cover.src }],
+      artwork: track.artwork.length ? track.artwork : [{ src: track.cover || defaultCover }],
     });
   }
 
@@ -85,30 +96,85 @@
     const track = tracks[current];
     title.textContent = track.title;
     artist.textContent = track.artist;
-    cover.src = track.cover || defaultCover;
+    setCover(cover, track);
     if (track.accent && CSS.supports("color", track.accent)) slot.style.setProperty("--track-accent", track.accent);
     else slot.style.removeProperty("--track-accent");
     rows.forEach((button, index) => {
       if (index === current) button.setAttribute("aria-current", "true");
       else button.removeAttribute("aria-current");
-      button.firstElementChild.textContent = index === current ? "♪" : "›";
     });
     updateMediaSession();
     syncPlayback();
   }
 
-  function play() {
-    if (!tracks.length) return;
+  function showIntro() {
+    intro.hidden = false;
+    main.inert = true;
+    intro.focus();
+  }
+
+  function closeIntro() {
+    const restoreFocus = document.activeElement === intro;
+    main.inert = false;
+    intro.classList.add("leaving");
+    if (restoreFocus) select(".compact-play").focus();
+    const finish = () => { intro.hidden = true; };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
+    else setTimeout(finish, 240);
+  }
+
+  function fadeIn() {
+    if (ios) return;
+    const start = performance.now();
+    const initial = audio.volume;
+    function step(now) {
+      if (audio.paused) return;
+      const ratio = Math.min((now - start) / 1500, 1);
+      audio.volume = initial + (1 - initial) * ratio;
+      if (ratio < 1) fadeFrame = requestAnimationFrame(step);
+    }
+    fadeFrame = requestAnimationFrame(step);
+  }
+
+  function play(autostart = false) {
+    if (!tracks.length) return Promise.resolve(false);
     if (!audio) createAudio();
     if (audio.error) audio.load();
     const request = ++playRequest;
-    const result = audio.play();
-    result?.catch((error) => {
-      if (request !== playRequest || error.name === "AbortError") return;
-      showStatus(error.name === "NotAllowedError" ? "Tap Play to resume." : "Couldn’t play this track. Tap Play to retry.");
+    // No async work before play(). On the gate path this runs inside the gesture.
+    return audio.play().then(() => {
+      if (request !== playRequest) return false;
+      if (firstPlayback) {
+        firstPlayback = false;
+        fadeIn();
+      }
+      return true;
+    }, (error) => {
+      if (request !== playRequest || error.name === "AbortError") return false;
+      if (autostart && error.name === "NotAllowedError") showIntro();
+      else showStatus(error.name === "NotAllowedError" ? "Tap Play to resume." : "Couldn’t play this track. Tap Play to retry.");
       syncPlayback();
+      return false;
     });
   }
+
+  function unlock(event) {
+    if (event.type === "touchend") event.preventDefault();
+    if (unlocking || intro.hidden || intro.classList.contains("leaving")) return;
+    unlocking = true;
+    introStatus.hidden = true;
+    play().then((started) => {
+      unlocking = false;
+      if (started) closeIntro();
+      else {
+        introStatus.textContent = "Couldn’t start the music. Tap to retry.";
+        introStatus.hidden = false;
+      }
+    });
+  }
+
+  intro.addEventListener("click", unlock);
+  intro.addEventListener("touchend", unlock, { passive: false });
 
   function selectTrack(index, resume = Boolean(audio && !audio.paused)) {
     if (!tracks.length) return;
@@ -175,11 +241,14 @@
   function createAudio() {
     audio = new Audio();
     audio.preload = "metadata";
+    if (!ios) audio.volume = .15;
     audio.src = tracks[current].audio;
     audio.addEventListener("timeupdate", updateProgress);
     audio.addEventListener("durationchange", () => setDuration(current, audio.duration));
     audio.addEventListener("play", syncPlayback);
     audio.addEventListener("pause", () => {
+      cancelAnimationFrame(fadeFrame);
+      if (!ios && !firstPlayback) audio.volume = 1;
       if (!audio.error) showStatus("");
       syncPlayback();
     });
@@ -195,7 +264,7 @@
     });
     audio.addEventListener("ended", () => selectTrack(current + 1, true));
     setupMediaSession();
-    preloadOtherMetadata();
+    audio.addEventListener("loadedmetadata", preloadOtherMetadata, { once: true });
   }
 
   toggle.addEventListener("click", () => setExpanded(toggle.getAttribute("aria-expanded") !== "true"));
@@ -213,7 +282,25 @@
   seek.addEventListener("change", endSeek);
   seek.addEventListener("pointercancel", endSeek);
   window.addEventListener("pointerup", endSeek);
-  cover.addEventListener("error", () => { if (cover.src !== defaultCover) cover.src = defaultCover; });
+  function setCover(image, track) {
+    image.alt = "Cover for " + track.title;
+    if (track.artwork.length) {
+      image.srcset = track.artwork.map(({ src, sizes }) => src + " " + sizes.split("x")[0] + "w").join(", ");
+    } else {
+      image.removeAttribute("srcset");
+    }
+    image.src = track.cover || defaultCover;
+  }
+
+  function coverFallback(image) {
+    image.addEventListener("error", () => {
+      image.removeAttribute("srcset");
+      if (image.src !== defaultCover) image.src = defaultCover;
+    });
+  }
+
+  cover.sizes = "52px";
+  coverFallback(cover);
 
   function localAsset(path) {
     const asset = new URL(path, document.baseURI);
@@ -225,9 +312,14 @@
     const button = document.createElement("button");
     button.className = "track";
     button.type = "button";
-    const mark = document.createElement("span");
-    mark.className = "track-mark";
-    mark.setAttribute("aria-hidden", "true");
+    const artwork = document.createElement("img");
+    artwork.className = "track-cover";
+    artwork.width = 34;
+    artwork.height = 34;
+    artwork.loading = "lazy";
+    artwork.sizes = "34px";
+    coverFallback(artwork);
+    setCover(artwork, track);
     const details = document.createElement("span");
     details.className = "track-text";
     const name = document.createElement("strong");
@@ -237,7 +329,7 @@
     details.append(name, credit);
     const length = document.createElement("span");
     length.className = "track-time";
-    button.append(mark, details, length);
+    button.append(artwork, details, length);
     button.addEventListener("click", () => selectTrack(index));
     playlist.append(button);
     return button;
@@ -256,15 +348,17 @@
         throw new Error("tracks.json must contain exactly three tracks with a title, artist, and audio path.");
       }
       tracks = data.map((track) => ({
-        ...track, audio: localAsset(track.audio), cover: track.cover ? localAsset(track.cover) : "",
+        ...track,
+        audio: localAsset(track.audio),
+        cover: track.cover ? localAsset(track.cover) : "",
+        artwork: Object.entries(track.coverSizes || {}).map(([px, path]) => ({
+          src: localAsset(path), sizes: px + "x" + px,
+        })),
       }));
-      try {
-        const saved = Number(localStorage.getItem(storeKey));
-        if (Number.isInteger(saved) && saved >= 0 && saved < tracks.length) current = saved;
-      } catch {}
       rows = tracks.map(createTrackRow);
       updateTrack();
       setReady(true);
+      play(true);
     })
     .catch(() => showStatus("Couldn’t load the track list. Check tracks.json and reload."));
 })();

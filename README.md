@@ -12,12 +12,12 @@ node server.mjs
 
 Open the loopback URL printed in the terminal. The default port is 8080, or pass another as in `node server.mjs 8081`. Serve the page over HTTP so it can fetch its track list. The local server streams MP3s and serves byte ranges for seeking.
 
-The player starts collapsed. Tap Play to begin, and use the chevron to open the three-song list and seek bar. It remembers the track selection on that browser. The page never pauses audio on tab visibility changes. The operating system may still interrupt media playback.
+The player starts collapsed and attempts track one, Heaven, as soon as the page loads. If the browser blocks autoplay, use **Tap to open :)** by touch, click, Enter or Space. Desktop playback starts at a reduced audible volume and fades in over 1.5 seconds. iOS playback uses the device volume. The opening sequence always begins with track one. The chevron opens the playlist and seek bar. Manual pause stays in effect when you return to the tab. The operating system may still interrupt playback.
 
 ## Change the message or songs
 
 - Edit the paragraph inside `.message` in [public/index.html](public/index.html). Keep the surrounding markup to preserve the safe-area layout.
-- Keep exactly three entries in [public/tracks.json](public/tracks.json). Edit each `title`, `artist`, and `audio` path. Put replacement MP3s in `public/assets/audio/` and use paths such as `assets/audio/heaven.mp3`. Optional `cover` paths can point to a local image under `public/assets/`. Optional `accent` values can be any CSS color.
+- Keep exactly three entries in [public/tracks.json](public/tracks.json). Edit each `title`, `artist`, and `audio` path. Put replacement MP3s in `public/assets/audio/` and use paths such as `assets/audio/heaven.mp3`. Optional `cover` points to a local image. Optional `coverSizes` maps square pixel sizes to local art for responsive images and Media Session. Leave both fields out for the blue placeholder. Optional `accent` values can be any CSS color.
 - The initial cover is [public/assets/placeholder-cover.png](public/assets/placeholder-cover.png). The source MP3 measurements are in [audio-report.md](audio-report.md).
 - [public/rose.js](public/rose.js) contains the bouquet renderer and Koya’s ASCII pose. `PALETTE_NAME` selects the palette. The bouquet’s glow and stars use the existing animation. Audio-reactive effects are off.
 
