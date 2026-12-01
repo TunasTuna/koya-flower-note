@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en-PH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="">
+  <title>A Note From Koya</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      background: var(--background);
+      color: var(--text);
+      font: 100%/1.5 system-ui, sans-serif;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    html, body {
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    body {
+      position: fixed;
+      inset: 0;
+      margin: 0;
+    }
+
+    main {
+      position: relative;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      inline-size: 100%;
+      block-size: 100%;
+      block-size: 100svh;
+      block-size: 100dvh;
+      overflow: hidden;
+    }
+
+    .rose {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 38%, var(--glow), var(--background) 73%);
+      pointer-events: none;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .rose canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .message:focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 3px;
+    }
+
+    .art-space {
+      margin-block-start: calc(var(--safe-top) + .5rem);
+      margin-inline: calc(var(--safe-left) + .5rem) calc(var(--safe-right) + .5rem);
+    }
+
+    .note {
+      position: relative;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr);
+      justify-items: center;
+      gap: clamp(.4rem, 1.1svh, 1rem);
+      box-sizing: border-box;
+      max-block-size: min(38svh, 20rem);
+      padding: 1.25rem calc(var(--safe-right) + 1rem) calc(var(--safe-bottom) + 1.5rem)
+               calc(var(--safe-left) + 1rem);
+      background: linear-gradient(transparent, var(--background) 70%);
+      text-align: center;
+    }
+
+    .message {
+      box-sizing: border-box;
+      max-inline-size: 54rem;
+      min-block-size: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      overflow-wrap: anywhere;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    p {
+      margin: 0;
+      font: 400 clamp(1.125rem, 2.65vmin, 2rem)/1.42 Georgia, "Times New Roman", serif;
+    }
+  </style>
+  <link rel="stylesheet" href="player.css">
+</head>
+<body>
+  <main>
+    <section class="player-slot collapsed" aria-label="Music player">
+      <div class="player">
+        <div class="player-main">
+          <div class="strip">
+            <div class="cover"><img src="assets/placeholder-cover.png" alt=""></div>
+            <div class="track-text"><strong>Music</strong><small></small></div>
+            <button class="icon play compact-play" type="button" aria-label="Play"><span class="triangle" aria-hidden="true"></span></button>
+            <button class="icon alt player-toggle" type="button" aria-controls="player-details player-playlist" aria-expanded="false" aria-label="Expand music player"><span class="chevron" aria-hidden="true"></span></button>
+          </div>
+          <div id="player-details">
+          <div class="transport">
+            <button class="icon previous alt" type="button" aria-label="Previous track"><span class="step" aria-hidden="true"><span class="triangle"></span></span></button>
+            <button class="icon play" type="button" aria-label="Play"><span class="triangle" aria-hidden="true"></span></button>
+            <button class="icon next alt" type="button" aria-label="Next track"><span class="step" aria-hidden="true"><span class="triangle"></span></span></button>
+          </div>
+          <div class="timeline">
+            <input class="seek" type="range" min="0" max="0" value="0" step="0.1" aria-label="Playback position" disabled>
+            <div class="seek-labels" aria-hidden="true"><span>0:00</span><span>0:00</span></div>
+          </div>
+          </div>
+          <p class="player-status" role="status" hidden></p>
+        </div>
+        <div class="playlist" id="player-playlist" aria-label="Track list"></div>
+      </div>
+    </section>
+    <div class="rose" role="img" aria-label="A rotating ASCII bouquet beside a sleeping Koya" hidden>
+      <canvas width="660" height="440" aria-hidden="true"></canvas>
+    </div>
+    <div class="art-space" aria-hidden="true"></div>
+    <section class="note" aria-label="Message">
+      <div class="message"><p>Sorry po if nagkulang ko sa initiative last time, bawi ko next time heheh. Here's a flower for you po :)</p></div>
+    </section>
+  </main>
+  <script src="rose.js" defer></script>
+  <script src="player.js" defer></script>
+</body>
+</html>
