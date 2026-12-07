@@ -1,8 +1,23 @@
 [
   {
+    "title": "seoul (prod. HONNE)",
+    "artist": "RM",
+    "audio": "assets/audio/seoul.mp3",
+    "mood": "slow",
+    "cover": "assets/covers/seoul-256.webp",
+    "coverSizes": {
+      "96": "assets/covers/seoul-96.webp",
+      "128": "assets/covers/seoul-128.webp",
+      "256": "assets/covers/seoul-256.webp",
+      "512": "assets/covers/seoul-512.webp"
+    }
+  },
+  {
     "title": "Heaven",
     "artist": "RM",
     "audio": "assets/audio/heaven.mp3",
+    "mood": "upbeat",
+    "bpm": 84,
     "cover": "assets/covers/rm-album-256.webp",
     "coverSizes": {
       "96": "assets/covers/rm-album-96.webp",
@@ -15,24 +30,13 @@
     "title": "Come back to me",
     "artist": "RM",
     "audio": "assets/audio/come-back-to-me.mp3",
+    "mood": "slow",
     "cover": "assets/covers/rm-album-256.webp",
     "coverSizes": {
       "96": "assets/covers/rm-album-96.webp",
       "128": "assets/covers/rm-album-128.webp",
       "256": "assets/covers/rm-album-256.webp",
       "512": "assets/covers/rm-album-512.webp"
-    }
-  },
-  {
-    "title": "네시 (4 O'CLOCK)",
-    "artist": "RM & V",
-    "audio": "assets/audio/4-oclock.mp3",
-    "cover": "assets/covers/4-oclock-256.webp",
-    "coverSizes": {
-      "96": "assets/covers/4-oclock-96.webp",
-      "128": "assets/covers/4-oclock-128.webp",
-      "256": "assets/covers/4-oclock-256.webp",
-      "512": "assets/covers/4-oclock-512.webp"
     }
   }
 ]

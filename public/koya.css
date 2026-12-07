@@ -1,0 +1,9 @@
+.koya-player-enabled { position: relative; padding-inline-end: 2.5rem; }
+.koya-player {
+  position: absolute;
+  pointer-events: none;
+  inset-inline-end: 0;
+  inset-block-end: .1rem;
+  color: #bedfff;
+  font: 600 .78rem/1 Consolas, Monaco, Menlo, monospace;
+}

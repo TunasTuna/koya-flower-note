@@ -80,6 +80,11 @@
       navigator.mediaSession.playbackState = playing ? "playing" : "paused";
     }
     updateProgress();
+    const track = tracks[current];
+    if (track) document.dispatchEvent(new CustomEvent("koya:music", { detail: {
+      index: current, mood: track.mood, bpm: track.bpm, playing,
+      position: () => audio?.currentTime ?? 0,
+    } }));
   }
 
   function updateMediaSession() {

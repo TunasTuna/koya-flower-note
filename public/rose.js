@@ -1,3 +1,5 @@
+import { mountKoya } from "./koya.js";
+
 (() => {
   const PALETTE_NAME = "blue";
   const palettes = {
@@ -50,6 +52,7 @@
   const materials = Object.keys(palette).filter((key) => Array.isArray(palette[key]) && key !== "stars");
   const shades = materials.flatMap((key) => palette[key]);
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const koya = mountKoya({ palette: palette.koya, font, reducedMotion });
   let seed = 4627;
   function random() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -174,26 +177,6 @@
     }
   }
 
-  const sleepingKoya = [
-    "               @@@@",
-    "              @****@",
-    "             @+*****@",
-    "         @@@@@@@****@",
-    " @@@@@ @@++++++*@***@",
-    "@****+@++++++++++@+@",
-    "@****@++++++++++++@",
-    "@***@+++++@@@+++++@",
-    "@***@+++++@x@++@@+@",
-    " @**@+++@@@xx@++++@",
-    "  @@@+++@+@x@+++++@",
-    "    @+@@@++@@++++@@@@@@",
-    "     @+++@++++++@+++++@@",
-    "     @+++@+++@@@+++++++@@",
-    "      @++@@@@@++++@+++++@",
-    "      @++@@@@++++@@@@@@@@",
-    "       @@    @@@@",
-  ];
-
   const pointCount = points.length;
   const coordinates = new Float64Array(pointCount * 3);
   const brightness = new Float32Array(pointCount);
@@ -235,6 +218,10 @@
     const left = a.left - v.left + (a.width - columns * cw) / 2;
     const top = a.top - v.top + (a.height - rows * ch) / 2;
     layout = { width: v.width, height: v.height, cw, ch, left, top, scale };
+    koya.fit({
+      cw, ch, left, top, scale, dpr, width: v.width, height: v.height,
+      art: { left: a.left - v.left, right: a.right - v.left, top: a.top - v.top, bottom: a.bottom - v.top },
+    });
     if (message.scrollHeight > message.clientHeight) message.tabIndex = 0;
     else message.removeAttribute("tabindex");
     draw();
@@ -281,24 +268,7 @@
       context.fillText(ink[glyphs[index]], left + (i % columns + .5) * cw,
                        top + (Math.floor(i / columns) + .5) * ch);
     }
-    context.font = "bold " + 13 * scale * 1.05 + "px " + font;
-    const breath = .5 - .5 * Math.cos(seconds * tau / 5.2);
-    sleepingKoya.forEach((line, row) => {
-      for (let col = 0; col < line.length; col++) {
-        const char = line[col];
-        if (char === " ") continue;
-        context.fillStyle = palette.koya[char];
-        context.fillText(char, left + (86 + col * 1.08) * cw, top + (62.5 + row * 1.08 - breath) * ch);
-      }
-    });
-    context.fillStyle = palette.koya.z;
-    const zCycle = seconds / 4.4;
-    for (let i = 0; i < 2; i++) {
-      const phase = (zCycle + i * .46 + .22) % 1;
-      context.globalAlpha = Math.sin(phase * Math.PI) * .85;
-      context.fillText("z", left + (106 + phase * 4) * cw, top + (66.5 - phase * 7) * ch);
-    }
-    context.globalAlpha = 1;
+    koya.draw(context, seconds);
   }
 
   function scheduleFit() {
