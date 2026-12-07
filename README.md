@@ -1,5 +1,9 @@
 # Koya Flower Page
 
+This repository is for the girl I’m courting right now. I really like her, so I made this repo for her.
+
+Hey, if you see this, I hope you like it :)
+
 A standalone static page with a rotating ASCII bouquet, sleeping Koya, the existing note, and a three-song player. The page and its assets are all in `public/`. No packages, external fonts, or build step are required.
 
 ## Run locally
